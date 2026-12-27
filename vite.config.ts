@@ -5,7 +5,7 @@ const isCapacitor = process.env.CAPACITOR_BUILD === 'true';
 
 export default defineConfig({
   plugins: [react()],
-  base: isCapacitor ? './' : '/wasteverse-app/',
+  base: isCapacitor ? './' : '/Wasteverse-app/',
   server: {
     host: true,
     port: 5173,
