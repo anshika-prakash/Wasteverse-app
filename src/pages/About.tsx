@@ -33,7 +33,7 @@ export function About() {
       <div className="box" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h3 style={{ marginBottom: 4 }}>Team GreenCode</h3>
-          <p className="mut" style={{ margin: 0 }}>Arya Bhaiya, Anshika Prakash, Anusha Wani • Vishwakarma Institute of Technology, Pune • WasteChakra Techathon 2026</p>
+          <p className="mut" style={{ margin: 0 }}>Anshika Prakash, Anusha Wani, Arya Bhaiya • Vishwakarma Institute of Technology, Pune • WasteChakra Techathon 2026</p>
         </div>
         <div className="btn-row">
           <Link className="btn secondary" to="/dashboard">Teacher Dashboard</Link>
