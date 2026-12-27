@@ -2,6 +2,10 @@ export type Language = 'en' | 'mr' | 'hi';
 
 export type UserRole = 'student' | 'captain' | 'teacher' | 'admin';
 
+export type UsageMode = 'home' | 'captain';
+
+export type ThemeMode = 'light' | 'dark';
+
 export type BinCategory = 'wet' | 'dry' | 'hazardous' | 'ewaste';
 
 export type CityProfile = 'PMC_PUNE' | 'SWACHH_2BIN';
@@ -41,6 +45,7 @@ export interface UserProfile {
   riverLevel: number;
   solarPanels: number;
   compostPit: boolean;
+  windmill: boolean;
   verifiedCount: number;
 }
 

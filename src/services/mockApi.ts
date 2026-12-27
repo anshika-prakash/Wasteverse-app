@@ -26,7 +26,7 @@ const SEED_STANDINGS: ClassStanding[] = [
   { classId: '6A', className: 'Class 6A', totalPoints: 1105, verifiedCount: 47, contaminationRate: 11 },
   { classId: '8C', className: 'Your Class (8C)', totalPoints: 890, verifiedCount: 38, contaminationRate: 14 },
   { classId: '8A', className: 'Class 8A', totalPoints: 790, verifiedCount: 31, contaminationRate: 19 },
-  { classId: '5B', className: 'Class 5B', totalPoints: 655, verifiedCount: 28, contaminationRate: 22 },
+  { classId: '5B', className: 'Class 5B', totalPoints: 655, verifiedCount: 28, contaminationRate: 24 },
 ];
 
 const MOCK_SCENARIOS: Record<string, Omit<ClassifyWasteResponse, 'source' | 'imageHash'>> = {
@@ -42,35 +42,18 @@ const lastBinScanMs = new Map<string, number>();
 const seenImageHashes = new Set<string>();
 let dailyScanCount = 0;
 
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+
 let disposals: DisposalRecord[] = [
-  {
-    id: 'disp-seed-1',
-    binId: 'VIT-CANTEEN-DRY-01',
-    binType: 'dry',
-    locationLabel: 'Canteen East',
-    itemName: 'Rinsed Tetra Pak',
-    itemCategory: 'dry',
-    scanMethod: 'qr+barcode',
-    confidence: 1,
-    status: 'verified',
-    pointsAwarded: 20,
-    coinsAwarded: 5,
-    createdAt: new Date(Date.now() - 3600_000 * 3).toISOString(),
-  },
-  {
-    id: 'disp-seed-2',
-    binId: 'VIT-CANTEEN-WET-01',
-    binType: 'wet',
-    locationLabel: 'Canteen East',
-    itemName: 'Unidentified wrapper',
-    itemCategory: 'dry',
-    scanMethod: 'qr+ai',
-    confidence: 0.44,
-    status: 'flagged',
-    pointsAwarded: 0,
-    coinsAwarded: 0,
-    createdAt: new Date(Date.now() - 3600_000).toISOString(),
-  },
+  { id: 'disp-s1', binId: 'VIT-CANTEEN-DRY-01', binType: 'dry', locationLabel: 'Canteen East', itemName: 'Rinsed Tetra Pak', itemCategory: 'dry', scanMethod: 'qr+barcode', confidence: 1, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(0) },
+  { id: 'disp-s2', binId: 'VIT-CANTEEN-WET-01', binType: 'wet', locationLabel: 'Canteen East', itemName: 'Unidentified wrapper', itemCategory: 'dry', scanMethod: 'qr+ai', confidence: 0.44, status: 'flagged', pointsAwarded: 0, coinsAwarded: 0, createdAt: daysAgo(0) },
+  { id: 'disp-s3', binId: 'VIT-CANTEEN-WET-01', binType: 'wet', locationLabel: 'Canteen East', itemName: 'Banana peel', itemCategory: 'wet', scanMethod: 'qr+ai', confidence: 0.95, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(1) },
+  { id: 'disp-s4', binId: 'VIT-CANTEEN-DRY-01', binType: 'dry', locationLabel: 'Canteen East', itemName: 'PET water bottle', itemCategory: 'dry', scanMethod: 'qr+barcode', confidence: 0.98, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(1) },
+  { id: 'disp-s5', binId: 'VIT-LAB-EW-01', binType: 'ewaste', locationLabel: 'CS Block Lobby', itemName: 'Dead AA battery', itemCategory: 'ewaste', scanMethod: 'qr+ai', confidence: 0.91, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(2) },
+  { id: 'disp-s6', binId: 'VIT-CANTEEN-WET-01', binType: 'wet', locationLabel: 'Canteen East', itemName: 'Oily samosa paper', itemCategory: 'wet', scanMethod: 'qr+ai', confidence: 0.78, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(3) },
+  { id: 'disp-s7', binId: 'VIT-MED-HAZ-01', binType: 'hazardous', locationLabel: 'Infirmary / Washroom', itemName: 'Used bandage', itemCategory: 'hazardous', scanMethod: 'captain_audit', confidence: 1, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(4) },
+  { id: 'disp-s8', binId: 'VIT-CANTEEN-DRY-01', binType: 'dry', locationLabel: 'Canteen East', itemName: 'Maggi wrapper (MLP)', itemCategory: 'dry', scanMethod: 'qr+barcode', confidence: 0.88, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(5) },
+  { id: 'disp-s9', binId: 'VIT-CANTEEN-WET-01', binType: 'wet', locationLabel: 'Canteen East', itemName: 'Apple core', itemCategory: 'wet', scanMethod: 'qr+ai', confidence: 0.93, status: 'verified', pointsAwarded: 25, coinsAwarded: 8, createdAt: daysAgo(6) },
 ];
 
 async function simpleHash(input: string): Promise<string> {
@@ -92,14 +75,15 @@ export const mockApi: WasteVerseAPI = {
       className: 'Class 8C',
       schoolName: 'VIT Pune Pilot',
       xp: 30,
-      coins: 45,
+      coins: 55,
       streak: 1,
       streakFreezes: 1,
       lastActiveDate: null,
-      trees: 1,
+      trees: 2,
       riverLevel: 0,
       solarPanels: 0,
       compostPit: false,
+      windmill: false,
       verifiedCount: 1,
     };
   },
@@ -120,14 +104,14 @@ export const mockApi: WasteVerseAPI = {
   },
 
   async classifyWaste(req: ClassifyWasteRequest): Promise<ClassifyWasteResponse> {
-    await delay(800);
+    await delay(750);
     const scenario = MOCK_SCENARIOS[req.hintCategory ?? 'dry'] ?? MOCK_SCENARIOS.dry;
     const hash = await simpleHash(req.imageBase64 || String(Date.now()));
     return { ...scenario, source: 'mock_demo', imageHash: hash };
   },
 
   async verifyDisposal(req: VerifyDisposalRequest): Promise<VerifyDisposalResponse> {
-    await delay(500);
+    await delay(450);
     const parsed = parseBinQR(req.qrRaw);
     if (!parsed.validFormat) {
       return { ok: false, errorCode: 'INVALID_QR', message: 'Not a valid WasteVerse bin QR (expected WV1:BIN_ID:EXP:SIG).' };

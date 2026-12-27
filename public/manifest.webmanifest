@@ -1,0 +1,18 @@
+{
+  "name": "WasteVerse — Play. Segregate. Grow.",
+  "short_name": "WasteVerse",
+  "description": "Gamified Indian waste segregation platform aligned with SWM Rules 2016 and PMC Pune.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b4f33",
+  "theme_color": "#14633a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

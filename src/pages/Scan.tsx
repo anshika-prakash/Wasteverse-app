@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
-import { QrCode, Barcode, Sparkles, WifiOff, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { QrCode, Barcode, Sparkles, WifiOff, CheckCircle2, AlertTriangle, Search as SearchIcon } from 'lucide-react';
 import { WebcamScanner } from '../components/WebcamScanner';
 import { ItemPhotoCapture } from '../components/ItemPhotoCapture';
 import { api } from '../services/api';
 import { lookupProductBarcode, type BarcodeLookupResult } from '../services/barcode';
 import { BIN_RULES } from '../data/binRules';
 import { useAppStore } from '../store/useAppStore';
+import { useT } from '../data/i18n';
+import { playSuccess, playWrong } from '../utils/sound';
 import type { BinCategory, ClassifyWasteResponse, VerifyDisposalRequest } from '../types/contracts';
 
 type Tab = 'item' | 'barcode' | 'qr';
 
 export function Scan() {
-  const { disposals, setDisposals, addDisposal, reward, offlineQueue, enqueueOffline, clearQueueItem } = useAppStore();
+  const { language, soundOn, disposals, setDisposals, addDisposal, reward, offlineQueue, enqueueOffline, clearQueueItem, pushToast } = useAppStore();
+  const t = useT(language);
   const [tab, setTab] = useState<Tab>('item');
   const [aiScenario, setAiScenario] = useState('dry');
   const [preview, setPreview] = useState<string | null>(null);
@@ -40,9 +44,11 @@ export function Scan() {
       });
       setAiRes(res);
       if (res.isScreenOrPhotoSpoof) {
+        playWrong(soundOn);
         setStatus({ kind: 'no', text: `Spoof alert: ${res.reason}` });
         setManualItem(null);
       } else {
+        playSuccess(soundOn);
         setManualItem({ name: res.itemName, category: res.category, method: 'qr+ai', confidence: res.confidence, hash: res.imageHash });
       }
     } catch (e) {
@@ -59,6 +65,7 @@ export function Scan() {
     setBcRes(res);
     setManualItem({ name: res.productName, category: res.suggestedCategory, method: 'qr+barcode', confidence: res.found ? 0.9 : 0.5 });
     setStatus({ kind: res.found ? 'ok' : 'info', text: res.found ? `Found: ${res.productName}` : res.productName });
+    if (res.found) playSuccess(soundOn);
     setBusy(false);
   }
 
@@ -84,8 +91,11 @@ export function Scan() {
       if (res.ok && res.record) {
         addDisposal(res.record);
         reward(res.record.pointsAwarded, res.record.coinsAwarded, true);
+        playSuccess(soundOn);
+        pushToast(`Verified! +${res.record.pointsAwarded} XP • +${res.record.coinsAwarded} 🪙`, 'ok');
         setStatus({ kind: 'ok', text: res.message });
       } else {
+        playWrong(soundOn);
         setStatus({ kind: 'no', text: `[${res.errorCode ?? 'ERROR'}] ${res.message}` });
       }
     } catch (e) {
@@ -109,10 +119,23 @@ export function Scan() {
 
   return (
     <section>
-      <h2>Hybrid Waste Scanner</h2>
-      <p className="mut">
-        Step 1: Identify item (<b>AI Photo</b> or <b>REAL Barcode</b>) → Step 2: Scan a <b>REAL Bin QR</b> (print one from the Teacher tab!).
-      </p>
+      <div className="section-head">
+        <div>
+          <h2>{t.titles.scan}</h2>
+          <p className="mut" style={{ margin: 0 }}>Don’t have a camera handy? Try instant <Link to="/search" style={{ color: 'var(--g)', fontWeight: 600 }}><SearchIcon size={13} style={{ verticalAlign: 'middle' }} /> 100-item Search</Link>.</p>
+        </div>
+      </div>
+
+      {/* 2-Step Visual Progress Tracker */}
+      <div className="step-tracker">
+        <div className={`step-pill ${manualItem ? 'done' : tab !== 'qr' ? 'active' : ''}`}>
+          <span>1</span> Identify Item {manualItem ? `✓ (${manualItem.name})` : ''}
+        </div>
+        <div className="step-line" />
+        <div className={`step-pill ${tab === 'qr' ? 'active' : ''}`}>
+          <span>2</span> Match Bin QR
+        </div>
+      </div>
 
       <div className="tabs">
         <button className={tab === 'item' ? 'on' : ''} onClick={() => setTab('item')}><Sparkles size={15} /> 1. AI Item Scan</button>
@@ -123,15 +146,16 @@ export function Scan() {
       {manualItem && (
         <div className="ready-banner" style={{ borderLeftColor: BIN_RULES[manualItem.category].color }}>
           <span>
-            Ready to bin: <b>{manualItem.name}</b> → <b>{BIN_RULES[manualItem.category].label}</b> ({manualItem.method})
+            Ready to bin: <b>{manualItem.name}</b> → <b>{t.bins[manualItem.category]}</b> ({manualItem.method})
           </span>
           {tab !== 'qr' && <button className="btn" onClick={() => setTab('qr')}>Scan Matching Bin QR →</button>}
         </div>
       )}
 
       {status && (
-        <div className={`feedback-card ${status.kind === 'ok' ? 'ok-bg' : status.kind === 'no' ? 'no-bg' : ''}`}>
-          {status.kind === 'ok' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />} {status.text}
+        <div className={`feedback-card ${status.kind === 'ok' ? 'ok-bg' : status.kind === 'no' ? 'no-bg' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {status.kind === 'ok' ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
+          <span>{status.text}</span>
         </div>
       )}
 
@@ -142,8 +166,8 @@ export function Scan() {
         </div>
       )}
 
-      <div className="two">
-        <div className="box">
+      <div className="two" style={{ marginTop: 14 }}>
+        <div className="box scan-panel">
           {tab === 'item' && (
             <>
               <h3>AI Waste Classifier {api.mode === 'mock' && <span className="chip on">Mock Mode</span>}</h3>
@@ -166,7 +190,7 @@ export function Scan() {
               {aiRes && (
                 <div className="result-card" style={{ borderColor: BIN_RULES[aiRes.category].color }}>
                   <b>{aiRes.itemName}</b> — {Math.round(aiRes.confidence * 100)}% confident
-                  <p><b>Bin:</b> {BIN_RULES[aiRes.category].label} ({BIN_RULES[aiRes.category].swmTag})</p>
+                  <p><b>Bin:</b> {t.bins[aiRes.category]} ({BIN_RULES[aiRes.category].swmTag})</p>
                   <p className="mut">{aiRes.reason}</p>
                   <p className="mut"><b>Prep:</b> {aiRes.prepTip}</p>
                   <small className="mut">Source: {aiRes.source} • pHash: {aiRes.imageHash}</small>
@@ -184,7 +208,7 @@ export function Scan() {
                 <div className="result-card" style={{ borderColor: BIN_RULES[bcRes.suggestedCategory].color }}>
                   <b>{bcRes.productName}</b> ({bcRes.barcode})
                   <p><b>Packaging:</b> {bcRes.packagingSummary}</p>
-                  <p><b>Suggested bin:</b> {BIN_RULES[bcRes.suggestedCategory].label}</p>
+                  <p><b>Suggested bin:</b> {t.bins[bcRes.suggestedCategory]}</p>
                   <p className="mut">{bcRes.prepTip}</p>
                 </div>
               )}
@@ -194,11 +218,11 @@ export function Scan() {
           {tab === 'qr' && (
             <>
               <h3>Live Bin QR Scanner</h3>
-              <p className="mut">Generate a poster QR in the <b>Teacher</b> tab, display it on another screen/paper, and scan with your webcam — or quick-test below.</p>
+              <p className="mut">Generate a poster QR in the <b>Teacher</b> tab and scan with your webcam — or quick-test payloads below.</p>
               <WebcamScanner mode="qr" onDecoded={submitQr} />
               {api.mode === 'mock' && (
                 <div className="quick-test">
-                  <small className="mut">No printed QR handy? Quick-test payloads:</small>
+                  <small className="mut">Quick-test bin QRs:</small>
                   <div className="btn-row" style={{ marginTop: 6 }}>
                     <button className="chip" onClick={() => submitQr('WV1:VIT-CANTEEN-DRY-01:0:demo7c4d')}>DRY Bin QR</button>
                     <button className="chip" onClick={() => submitQr('WV1:VIT-CANTEEN-WET-01:0:demo9a1b')}>WET Bin QR</button>
@@ -212,17 +236,17 @@ export function Scan() {
         </div>
 
         <div className="box">
-          <h3>Disposal Log</h3>
+          <h3>Recent Disposal Log</h3>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr><th>Item</th><th>Bin</th><th>Status</th><th>Reward</th></tr>
               </thead>
               <tbody>
-                {disposals.map((d) => (
+                {disposals.slice(0, 10).map((d) => (
                   <tr key={d.id}>
                     <td>{d.itemName}</td>
-                    <td>{BIN_RULES[d.binType].label}</td>
+                    <td>{t.bins[d.binType]}</td>
                     <td><span className={`st ${d.status}`}>{d.status}</span></td>
                     <td>+{d.pointsAwarded} XP</td>
                   </tr>
