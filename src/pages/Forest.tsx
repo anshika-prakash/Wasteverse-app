@@ -161,11 +161,13 @@ export function Forest() {
             const y = i >= 9 ? 292 : 232;
             const scale = i >= 9 ? 1.12 : 0.92;
             return (
-              <g key={i} transform={`translate(${x},${y}) scale(${scale})`} className="tree-sway" style={{ animationDelay: `${(i % 5) * 0.4}s` }}>
-                <rect x="-4" y="-14" width="8" height="20" fill="#5d4037" rx="2" />
-                <circle cx="0" cy="-26" r="18" fill={i % 2 ? '#1b5e20' : '#2e7d32'} />
-                <circle cx="-6" cy="-31" r="8" fill="#66bb6a" />
-                <circle cx="8" cy="-22" r="6" fill="#43a047" />
+              <g key={i} transform={`translate(${x},${y}) scale(${scale})`}>
+                <g className="tree-sway" style={{ animationDelay: `${(i % 5) * 0.4}s` }}>
+                  <rect x="-4" y="-14" width="8" height="20" fill="#5d4037" rx="2" />
+                  <circle cx="0" cy="-26" r="18" fill={i % 2 ? '#1b5e20' : '#2e7d32'} />
+                  <circle cx="-6" cy="-31" r="8" fill="#66bb6a" />
+                  <circle cx="8" cy="-22" r="6" fill="#43a047" />
+                </g>
               </g>
             );
           })}
