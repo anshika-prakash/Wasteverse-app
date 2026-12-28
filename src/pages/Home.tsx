@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Gamepad2,
@@ -12,31 +13,48 @@ import {
   Droplets,
   Leaf,
   PackageCheck,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
-import { useAppStore } from '../store/useAppStore';
+import { useAppStore, CLASS_OPTIONS, HOUSEHOLD_TASKS, todayIST } from '../store/useAppStore';
 import { useT } from '../data/i18n';
 import { api } from '../services/api';
+import { playSuccess } from '../utils/sound';
+import type { ClassStanding } from '../types/contracts';
 
 export function Home() {
   const {
     profile,
     language,
+    soundOn,
     usageMode,
     setUsageMode,
+    kioskClassId,
+    setKioskClassId,
+    householdDoneDate,
+    householdDoneIds,
+    toggleHouseholdTask,
     quizRoundsDone,
     quizPerfectCount,
     correctItemsCount,
     trickyCorrectCount,
     missedItemIds,
-    setDemoRole,
   } = useAppStore();
   const t = useT(language);
+  const [standings, setStandings] = useState<ClassStanding[]>([]);
+
+  useEffect(() => {
+    api.getLeaderboard().then(setStandings);
+  }, [profile.verifiedCount, kioskClassId]);
+
   const lvl = Math.floor(profile.xp / 100) + 1;
   const xpInLvl = profile.xp % 100;
-
-  // Transparent heuristic impact estimates (labeled clearly in UI)
   const estKgDiverted = Math.round(profile.verifiedCount * 0.14 * 10) / 10;
   const estCo2Kg = Math.round(profile.verifiedCount * 0.28 * 10) / 10;
+  const todayDone = householdDoneDate === todayIST() ? householdDoneIds : [];
+  const activeClassStanding = standings.find((s) => s.classId === kioskClassId);
+  const activeClassRank =
+    [...standings].sort((a, b) => b.totalPoints - a.totalPoints).findIndex((s) => s.classId === kioskClassId) + 1;
 
   const badges = [
     { id: 'first', label: 'First Sort', desc: 'Sort 1 item right', unlocked: correctItemsCount >= 1 },
@@ -52,7 +70,7 @@ export function Home() {
       <div className="hero">
         <div className="hero-text">
           <div className="mode-pill">
-            {api.mode === 'mock' ? 'DEMO MODE • Real QR, Barcode & 100-Item Lookup' : 'LIVE API CONNECTED'}
+            {api.mode === 'mock' ? 'REAL IN-BROWSER AI • LIVE BARCODE & QR • 3 ROLE PORTALS' : 'LIVE API CONNECTED'}
           </div>
           <h1>{t.heroTitle} <span>{t.heroAccent}</span></h1>
           <p>{t.heroSub}</p>
@@ -74,25 +92,80 @@ export function Home() {
         </div>
       </div>
 
-      {/* Directly solves Indian School Phone Ban */}
+      {/* Real Deployment Mode Switch (genuinely alters Home & Scan!) */}
       <div className="box usage-strip">
         <div>
           <b>Deployment Mode</b>
           <p className="mut" style={{ margin: '2px 0 0', fontSize: 12 }}>
             {usageMode === 'home'
-              ? 'Built for Indian homes: students + parents scan household waste together.'
-              : 'Built for schools that ban student phones: 1 shared tablet/phone per class or floor.'}
+              ? 'Home Mode: daily family segregation check-in + household bin QRs inside Scan.'
+              : 'School Kiosk Mode: shared corridor tablet with class tagging + campus bin QRs inside Scan.'}
           </p>
         </div>
         <div className="tabs" style={{ margin: 0 }}>
           <button className={usageMode === 'home' ? 'on' : ''} onClick={() => setUsageMode('home')}>
             <HomeIcon size={14} /> {t.homeMode}
           </button>
-          <button className={usageMode === 'captain' ? 'on' : ''} onClick={() => setUsageMode('captain')}>
+          <button className={usageMode === 'kiosk' ? 'on' : ''} onClick={() => setUsageMode('kiosk')}>
             <School size={14} /> {t.captainMode}
           </button>
         </div>
       </div>
+
+      {/* Mode-Specific Interactive Panel! */}
+      {usageMode === 'home' ? (
+        <div className="box mode-panel">
+          <div className="section-head" style={{ marginBottom: 8 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>Today’s Family Segregation Check-In</h3>
+              <small className="mut">Completed {todayDone.length} / {HOUSEHOLD_TASKS.length} habits today • Updates streak & EcoCoins!</small>
+            </div>
+            <Link className="chip on" to="/scan">Open Home Bin QR →</Link>
+          </div>
+          <div className="task-grid">
+            {HOUSEHOLD_TASKS.map((task) => {
+              const checked = todayDone.includes(task.id);
+              return (
+                <button
+                  key={task.id}
+                  className={`task-item ${checked ? 'checked' : ''}`}
+                  disabled={checked}
+                  onClick={() => {
+                    toggleHouseholdTask(task.id);
+                    playSuccess(soundOn);
+                  }}
+                >
+                  {checked ? <CheckSquare size={18} color="#2e9e4f" /> : <Square size={18} />}
+                  <span style={{ flex: 1, textAlign: 'left' }}>{task.label}</span>
+                  <small className="task-reward">{checked ? 'Done' : `+${task.xp} XP`}</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="box mode-panel kiosk-panel">
+          <div className="section-head" style={{ marginBottom: 8 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>Shared School Corridor Kiosk</h3>
+              <small className="mut">No student phone needed! Select your class below — every scan awards points to that class.</small>
+            </div>
+            <select className="inline-select" value={kioskClassId} onChange={(e) => setKioskClassId(e.target.value)}>
+              {CLASS_OPTIONS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="stats4" style={{ margin: '10px 0 6px' }}>
+            <div className="stat"><b>#{activeClassRank || '—'}</b><small>League Rank</small></div>
+            <div className="stat"><b>{activeClassStanding?.totalPoints ?? '—'}</b><small>Class Points</small></div>
+            <div className="stat"><b>{activeClassStanding?.verifiedCount ?? '—'}</b><small>Verified Scans</small></div>
+            <div className="stat"><b>{activeClassStanding?.contaminationRate ?? '—'}%</b><small>Contamination</small></div>
+          </div>
+          <div className="btn-row" style={{ justifyContent: 'flex-start', marginTop: 10 }}>
+            <Link className="btn" to="/scan"><ScanLine size={15} /> Log Disposal for {activeClassStanding?.className ?? kioskClassId}</Link>
+            <Link className="btn secondary" to="/leaderboard">View Eco-League</Link>
+          </div>
+        </div>
+      )}
 
       <div className="stats4">
         <div className="stat"><b>{lvl}</b><small>Level</small></div>
@@ -113,7 +186,7 @@ export function Home() {
         <Link className="box card-link" to="/scan">
           <div className="ico"><ScanLine /></div>
           <h3>2. Scan & Verify</h3>
-          <p className="mut">Live webcam Bin QR + real Open Food Facts barcode lookup + backend-ready AI classifier.</p>
+          <p className="mut">Real on-device AI photo recognition + live Open Food Facts barcode lookup + signed Bin QR check.</p>
         </Link>
         <Link className="box card-link" to="/forest">
           <div className="ico"><Trees /></div>
@@ -127,7 +200,6 @@ export function Home() {
           <h3>Level {lvl} Progress</h3>
           <p className="mut">{xpInLvl} / 100 XP to Level {lvl + 1}</p>
           <div className="bar"><div style={{ width: `${xpInLvl}%` }} /></div>
-
           <div className="impact-mini">
             <div><PackageCheck size={16} /> <b>{profile.verifiedCount}</b><span>Verified</span></div>
             <div><Leaf size={16} /> <b>{estKgDiverted} kg</b><span>Est. diverted*</span></div>
@@ -162,17 +234,13 @@ export function Home() {
         </div>
       </div>
 
-      {api.mode === 'mock' && (
-        <div className="box role-strip">
+      <div className="box role-strip" style={{ justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ShieldCheck size={18} />
-          <span>Demo role preview:</span>
-          {(['student', 'captain', 'teacher'] as const).map((r) => (
-            <button key={r} className={`chip ${profile.role === r ? 'on' : ''}`} onClick={() => setDemoRole(r)}>
-              {r}
-            </button>
-          ))}
+          <span>Current portal: <b>{profile.role.toUpperCase()}</b> ({profile.displayName}). Eco-Captain & Teacher portals are access-guarded.</span>
         </div>
-      )}
+        <Link className="btn secondary" to="/portal">Switch Portal / Role →</Link>
+      </div>
     </section>
   );
 }

@@ -18,8 +18,10 @@ interface TranslationPack {
     forest: string;
     journey: string;
     board: string;
+    captain: string;
     dash: string;
     about: string;
+    portal: string;
   };
   bins: Record<BinCategory, string>;
   titles: {
@@ -29,8 +31,10 @@ interface TranslationPack {
     forest: string;
     journey: string;
     board: string;
+    captain: string;
     dash: string;
     about: string;
+    portal: string;
   };
   actions: {
     next: string;
@@ -47,12 +51,12 @@ const DICT: Record<Language, TranslationPack> = {
     brand: 'WasteVerse',
     heroTitle: 'Learn waste segregation by',
     heroAccent: 'playing',
-    heroSub: 'Become a Waste Warrior. Sort 100 real Indian waste items, scan bins & barcodes, and grow a living eco-biome.',
+    heroSub: 'Sort 100 real Indian waste items, scan with real on-device AI + Barcodes + Bin QRs, and grow your living eco-biome.',
     startPlaying: 'Start Playing',
     scanNow: 'Scan Bin / Item',
     quickSearch: 'Where does X go?',
-    homeMode: 'Home Mode (Parent + Child)',
-    captainMode: 'Eco-Captain Mode (School Kiosk)',
+    homeMode: 'Home Mode (Family)',
+    captainMode: 'School Kiosk Mode',
     nav: {
       home: 'Home',
       play: 'Play',
@@ -61,19 +65,23 @@ const DICT: Record<Language, TranslationPack> = {
       forest: 'Biome',
       journey: 'Journey',
       board: 'League',
+      captain: 'Captain Desk',
       dash: 'Teacher',
       about: 'About',
+      portal: 'Switch Role',
     },
     bins: { wet: 'Wet Waste', dry: 'Dry Waste', hazardous: 'Hazardous / Sanitary', ewaste: 'E-Waste' },
     titles: {
       play: 'Sort the Waste (SWM 2016 / PMC Pune)',
       search: 'Where Does It Go? (100 Indian Items)',
-      scan: 'Hybrid Waste Scanner',
+      scan: 'Working Waste Scanner (AI + Barcode + QR)',
       forest: 'My Living Eco-Biome',
       journey: 'The Waste Journey',
       board: 'School Eco-League',
-      dash: 'Teacher & Eco-Captain Analytics',
+      captain: 'Eco-Captain Verification Portal',
+      dash: 'Teacher & Admin Portal',
       about: 'About WasteVerse',
+      portal: 'Choose Your Portal (Demo Auth)',
     },
     actions: {
       next: 'Next Item →',
@@ -81,19 +89,19 @@ const DICT: Record<Language, TranslationPack> = {
       playAgain: 'Play Next Round',
       trickyOnly: 'Tricky Items Only',
       allItems: 'All Items',
-      reset: 'Reset Demo',
+      reset: 'Reset All Demo Data',
     },
   },
   mr: {
     brand: 'WasteVerse',
     heroTitle: 'खेळातून शिका',
     heroAccent: 'कचरा वर्गीकरण',
-    heroSub: '१०० भारतीय कचरा वस्तू अचूक वेगळ्या करा, QR व बारकोड स्कॅन करा आणि तुमचे जिवंत हरित बायोम घडवा.',
+    heroSub: '१०० भारतीय कचरा वस्तू अचूक वेगळ्या करा, AI, बारकोड व QR स्कॅन करा आणि तुमचे जिवंत हरित बायोम घडवा.',
     startPlaying: 'खेळ सुरू करा',
     scanNow: 'स्कॅन करा',
     quickSearch: 'कोणता कचरा कुठे?',
-    homeMode: 'घर मोड (पालक + विद्यार्थी)',
-    captainMode: 'इको-कॅप्टन मोड (शाळा किओस्क)',
+    homeMode: 'घर मोड (कुटुंब)',
+    captainMode: 'शाळा किओस्क मोड',
     nav: {
       home: 'मुख्य',
       play: 'खेळ',
@@ -102,19 +110,23 @@ const DICT: Record<Language, TranslationPack> = {
       forest: 'बायोम',
       journey: 'प्रवास',
       board: 'लीग',
+      captain: 'कॅप्टन',
       dash: 'शिक्षक',
       about: 'माहिती',
+      portal: 'भूमिका',
     },
     bins: { wet: 'ओला कचरा', dry: 'सुका कचरा', hazardous: 'घातक / सॅनिटरी', ewaste: 'ई-कचरा' },
     titles: {
       play: 'कचरा वर्गीकरण खेळ (SWM 2016 / PMC पुणे)',
       search: 'कोणता कचरा कुठे टाकावा? (१०० वस्तू)',
-      scan: 'हायब्रिड कचरा स्कॅनर',
+      scan: 'कचरा स्कॅनर (AI + बारकोड + QR)',
       forest: 'माझे जिवंत हरित बायोम',
       journey: 'कचऱ्याचा प्रवास',
       board: 'शाळा इको-लीग',
-      dash: 'शिक्षक व इको-कॅप्टन डॅशबोर्ड',
+      captain: 'इको-कॅप्टन पडताळणी पोर्टल',
+      dash: 'शिक्षक व अ‍ॅडमिन पोर्टल',
       about: 'WasteVerse विषयी',
+      portal: 'तुमचे पोर्टल निवडा',
     },
     actions: {
       next: 'पुढील वस्तू →',
@@ -129,12 +141,12 @@ const DICT: Record<Language, TranslationPack> = {
     brand: 'WasteVerse',
     heroTitle: 'खेल-खेल में सीखें',
     heroAccent: 'कचरा पृथक्करण',
-    heroSub: '100 भारतीय कचरा वस्तुएँ सही डिब्बे में डालें, QR व बारकोड स्कैन करें और अपना जीवंत इको-बायोम बनाएं।',
+    heroSub: '100 भारतीय कचरा वस्तुएँ सही डिब्बे में डालें, AI, बारकोड व QR स्कैन करें और अपना जीवंत इको-बायोम बनाएं।',
     startPlaying: 'खेल शुरू करें',
     scanNow: 'स्कैन करें',
     quickSearch: 'कौन सा कचरा कहाँ?',
-    homeMode: 'होम मोड (अभिभावक + बच्चे)',
-    captainMode: 'इको-कैप्टन मोड (स्कूल किओस्क)',
+    homeMode: 'होम मोड (परिवार)',
+    captainMode: 'स्कूल कियोस्क मोड',
     nav: {
       home: 'होम',
       play: 'खेल',
@@ -143,19 +155,23 @@ const DICT: Record<Language, TranslationPack> = {
       forest: 'बायोम',
       journey: 'सफर',
       board: 'लीग',
+      captain: 'कैप्टन',
       dash: 'शिक्षक',
       about: 'परिचय',
+      portal: 'भूमिका',
     },
     bins: { wet: 'गीला कचरा', dry: 'सूखा कचरा', hazardous: 'खतरनाक / सैनिटरी', ewaste: 'ई-कचरा' },
     titles: {
       play: 'कचरा अलग करें खेल (SWM 2016 / PMC पुणे)',
       search: 'कौन सा कचरा कहाँ डालें? (100 वस्तुएँ)',
-      scan: 'हाइब्रिड कचरा स्कैनर',
+      scan: 'कचरा स्कैनर (AI + बारकोड + QR)',
       forest: 'मेरा जीवंत इको-बायोम',
       journey: 'कचरे का सफर',
       board: 'स्कूल इको-लीग',
-      dash: 'शिक्षक एवं इको-कैप्टन विश्लेषण',
+      captain: 'इको-कैप्टन सत्यापन पोर्टल',
+      dash: 'शिक्षक व एडमिन पोर्टल',
       about: 'WasteVerse के बारे में',
+      portal: 'अपना पोर्टल चुनें',
     },
     actions: {
       next: 'अगली वस्तु →',

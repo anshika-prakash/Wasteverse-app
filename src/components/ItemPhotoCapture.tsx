@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Camera, Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, CameraOff, Upload } from 'lucide-react';
 
 interface Props {
   onCaptured: (base64Jpeg: string, previewUrl: string) => void;
@@ -8,7 +8,7 @@ interface Props {
 function resizeImageToJpegBase64(source: HTMLImageElement | HTMLVideoElement, maxSide = 768): { base64: string; url: string } {
   const srcW = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
   const srcH = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
-  const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+  const scale = Math.min(1, maxSide / Math.max(1, Math.max(srcW, srcH)));
   const w = Math.max(1, Math.round(srcW * scale));
   const h = Math.max(1, Math.round(srcH * scale));
   const canvas = document.createElement('canvas');
@@ -16,7 +16,7 @@ function resizeImageToJpegBase64(source: HTMLImageElement | HTMLVideoElement, ma
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(source, 0, 0, w, h);
-  const url = canvas.toDataURL('image/jpeg', 0.72);
+  const url = canvas.toDataURL('image/jpeg', 0.78);
   return { base64: url.split(',')[1], url };
 }
 
@@ -26,29 +26,49 @@ export function ItemPhotoCapture({ onCaptured }: Props) {
   const [live, setLive] = useState(false);
   const [err, setErr] = useState('');
 
+  function stopCam() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setLive(false);
+  }
+
+  useEffect(() => {
+    return () => stopCam();
+  }, []);
+
   async function startCam() {
     setErr('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setErr('Webcam API unavailable in this browser. Use "Upload Photo" instead.');
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      } catch {
+        // Fallback for laptop webcams that reject facingMode: 'environment'
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
       setLive(true);
-    } catch {
-      setErr('Webcam unavailable or blocked. Use "Upload Test Photo" instead.');
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (/NotAllowed|Permission/i.test(msg)) {
+        setErr('Camera permission denied. Allow camera access in your browser address bar, or use "Upload Photo".');
+      } else {
+        setErr('Webcam unavailable or busy in another tab. Use "Upload Photo" instead.');
+      }
     }
   }
 
-  function stopCam() {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-    setLive(false);
-  }
-
   function snap() {
-    if (!videoRef.current) return;
+    if (!videoRef.current || !videoRef.current.videoWidth) return;
     const { base64, url } = resizeImageToJpegBase64(videoRef.current);
     stopCam();
     onCaptured(base64, url);
@@ -56,7 +76,10 @@ export function ItemPhotoCapture({ onCaptured }: Props) {
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setErr('');
+    stopCam();
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -64,6 +87,7 @@ export function ItemPhotoCapture({ onCaptured }: Props) {
         const { base64, url } = resizeImageToJpegBase64(img);
         onCaptured(base64, url);
       };
+      img.onerror = () => setErr('Could not read that image file.');
       img.src = String(reader.result);
     };
     reader.readAsDataURL(file);
@@ -71,20 +95,34 @@ export function ItemPhotoCapture({ onCaptured }: Props) {
 
   return (
     <div className="scanner-box">
-      <video ref={videoRef} playsInline muted style={{ display: live ? 'block' : 'none', width: '100%', maxWidth: 360, borderRadius: 12, margin: '0 auto 12px' }} />
+      <div className={`scanner-viewport ${live ? 'is-live' : ''}`}>
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          style={{ display: live ? 'block' : 'none', width: '100%', borderRadius: 12 }}
+        />
+        {!live && (
+          <div className="scanner-placeholder">
+            <Camera size={28} />
+            <span>Snap a live photo or upload a waste photo to classify with on-device AI</span>
+          </div>
+        )}
+      </div>
+
       <div className="btn-row">
         {!live ? (
-          <button className="btn" onClick={startCam}>
+          <button className="btn" onClick={() => void startCam()}>
             <Camera size={16} /> Open Webcam
           </button>
         ) : (
           <>
-            <button className="btn lime" onClick={snap}>Capture Item</button>
-            <button className="btn secondary" onClick={stopCam}>Cancel</button>
+            <button className="btn lime" onClick={snap}>Capture Photo</button>
+            <button className="btn secondary" onClick={stopCam}><CameraOff size={16} /> Cancel</button>
           </>
         )}
         <label className="btn secondary" style={{ cursor: 'pointer' }}>
-          <Upload size={16} /> Upload Test Photo
+          <Upload size={16} /> Upload Photo
           <input type="file" accept="image/*" hidden onChange={onFile} />
         </label>
       </div>

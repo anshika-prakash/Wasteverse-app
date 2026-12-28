@@ -5,27 +5,27 @@ import { useT } from '../data/i18n';
 import type { ClassStanding } from '../types/contracts';
 
 export function Leaderboard() {
-  const { profile, language } = useAppStore();
+  const { profile, language, kioskClassId } = useAppStore();
   const t = useT(language);
   const [rows, setRows] = useState<ClassStanding[]>([]);
   const [sortBy, setSortBy] = useState<'points' | 'clean'>('points');
 
   useEffect(() => {
     api.getLeaderboard().then(setRows);
-  }, []);
+  }, [profile.verifiedCount, kioskClassId]);
 
-  const ranked = rows
-    .map((r) => (r.classId === profile.classId ? { ...r, totalPoints: r.totalPoints + profile.xp } : r))
-    .sort((a, b) =>
-      sortBy === 'points' ? b.totalPoints - a.totalPoints : a.contaminationRate - b.contaminationRate,
-    );
+  const ranked = [...rows].sort((a, b) =>
+    sortBy === 'points' ? b.totalPoints - a.totalPoints : a.contaminationRate - b.contaminationRate,
+  );
 
   return (
     <section>
       <div className="section-head">
         <div>
           <h2>{t.titles.board}</h2>
-          <p className="mut" style={{ margin: 0 }}>Reward clean habits, not spam — track contamination rate alongside points.</p>
+          <p className="mut" style={{ margin: 0 }}>
+            Live standings — updates automatically from verified Student scans, Eco-Captain audits & Teacher approvals.
+          </p>
         </div>
         <div className="tabs" style={{ margin: 0 }}>
           <button className={sortBy === 'points' ? 'on' : ''} onClick={() => setSortBy('points')}>Top Points</button>
@@ -42,7 +42,7 @@ export function Leaderboard() {
             {ranked.map((r, i) => (
               <tr key={r.classId} className={r.classId === profile.classId ? 'me' : ''}>
                 <td>{['🥇', '🥈', '🥉'][i] ?? i + 1}</td>
-                <td>{r.className}</td>
+                <td>{r.className} {r.classId === profile.classId && <small>(Your class)</small>}</td>
                 <td><b>{r.totalPoints}</b></td>
                 <td>{r.verifiedCount}</td>
                 <td>

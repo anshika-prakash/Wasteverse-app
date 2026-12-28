@@ -12,22 +12,22 @@ export function About() {
       <div className="box">
         <h3>Honest Architecture</h3>
         <p>
-          WasteVerse separates <b>what you throw</b> (AI Vision / Product Barcode / 100-item Encyclopedia) from <b>where you throw it</b> (signed Bin QR), backed by anti-cheat rules (cooldown, daily cap, duplicate image hash, bin-category matching) and Eco-Captain spot checks.
+          WasteVerse separates <b>what you throw</b> (on-device TensorFlow.js MobileNet AI + live Open Food Facts Barcode + 100-item Encyclopedia) from <b>where you throw it</b> (signed Bin QR), backed by anti-cheat rules (cooldown, daily cap, 64-bit dHash duplicate check, bin-category matching) and Eco-Captain spot checks.
         </p>
       </div>
       <div className="box">
-        <h3>Built for Indian Reality</h3>
+        <h3>3 Role-Separated Portals & Dual Deployment Modes</h3>
         <p className="mut">
-          • Aligned with <b>India SWM Rules 2016 & PMC Pune</b> (Green Wet, Blue Dry, Red Sanitary/Hazardous, Purple E-Waste).<br />
-          • Dual <b>Home Mode</b> (parent + child) & <b>Eco-Captain Kiosk Mode</b> — built around school smartphone bans.<br />
-          • Multilingual starter interface: <b>English / मराठी / हिंदी</b>.<br />
-          • Installable <b>PWA</b> today + clean <b>Capacitor Android</b> & <b>HTTP API</b> handoff docs for teammates.
+          • <b>Student / Family Portal:</b> Quiz, 100-item Search, Scanner, Eco-Biome & Eco-League.<br />
+          • <b>Eco-Captain Portal:</b> Trained student monitor workspace to log class disposals & run Bin Contamination Audits from 1 shared tablet/phone.<br />
+          • <b>Teacher / Admin Portal:</b> Analytics, final flagged approvals, Bin Registry & QR rotation, printable posters & CSV reports.<br />
+          • <b>Home Mode vs School Kiosk Mode:</b> Switches active bin scope (household vs campus), daily family check-in vs shared class tablet tagging.
         </p>
       </div>
       <div className="box">
         <h3>Privacy Note (DPDP Act 2023)</h3>
         <p className="mut">
-          In production, images are resized client-side, classified ephemerally, and discarded immediately without storing raw student faces or home backgrounds. School mode uses anonymous class handles.
+          On-device classification runs inside the browser — raw photos never leave the device. In production, school mode uses anonymous class handles and ephemeral classification only.
         </p>
       </div>
       <div className="box" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
@@ -36,7 +36,7 @@ export function About() {
           <p className="mut" style={{ margin: 0 }}>Anshika Prakash, Anusha Wani, Arya Bhaiya • Vishwakarma Institute of Technology, Pune • WasteChakra Techathon 2026</p>
         </div>
         <div className="btn-row">
-          <Link className="btn secondary" to="/dashboard">Teacher Dashboard</Link>
+          <Link className="btn secondary" to="/portal">Switch Portal / Role</Link>
           <button className="chip" onClick={resetDemo}>{t.actions.reset}</button>
         </div>
       </div>

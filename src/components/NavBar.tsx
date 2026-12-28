@@ -11,6 +11,8 @@ import {
   ScanLine,
   Trees,
   BarChart3,
+  ShieldCheck,
+  UserCircle2,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { useT } from '../data/i18n';
@@ -21,27 +23,56 @@ export function NavBar() {
   const t = useT(language);
   const lvl = Math.floor(profile.xp / 100) + 1;
 
+  const isCaptain = profile.role === 'captain';
+  const isTeacher = profile.role === 'teacher' || profile.role === 'admin';
+
   return (
     <>
       <nav className="nav">
-        <NavLink to="/" className="logo" end>
+        <NavLink to={isCaptain ? '/captain' : isTeacher ? '/dashboard' : '/'} className="logo" end>
           <span className="logo-mark"><Recycle size={19} /></span>
           <span>{t.brand}</span>
         </NavLink>
 
+        {/* Role-scoped desktop navigation! */}
         <div className="links desktop-links">
-          <NavLink to="/" end>{t.nav.home}</NavLink>
-          <NavLink to="/play">{t.nav.play}</NavLink>
-          <NavLink to="/search">{t.nav.search}</NavLink>
-          <NavLink to="/scan">{t.nav.scan}</NavLink>
-          <NavLink to="/forest">{t.nav.forest}</NavLink>
-          <NavLink to="/journey">{t.nav.journey}</NavLink>
-          <NavLink to="/leaderboard">{t.nav.board}</NavLink>
-          <NavLink to="/dashboard">{t.nav.dash}</NavLink>
-          <NavLink to="/about">{t.nav.about}</NavLink>
+          {isTeacher ? (
+            <>
+              <NavLink to="/dashboard">{t.nav.dash}</NavLink>
+              <NavLink to="/leaderboard">{t.nav.board}</NavLink>
+              <NavLink to="/search">{t.nav.search}</NavLink>
+              <NavLink to="/journey">{t.nav.journey}</NavLink>
+              <NavLink to="/scan">{t.nav.scan}</NavLink>
+              <NavLink to="/about">{t.nav.about}</NavLink>
+            </>
+          ) : isCaptain ? (
+            <>
+              <NavLink to="/captain">{t.nav.captain}</NavLink>
+              <NavLink to="/scan">{t.nav.scan}</NavLink>
+              <NavLink to="/search">{t.nav.search}</NavLink>
+              <NavLink to="/leaderboard">{t.nav.board}</NavLink>
+              <NavLink to="/journey">{t.nav.journey}</NavLink>
+              <NavLink to="/about">{t.nav.about}</NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to="/" end>{t.nav.home}</NavLink>
+              <NavLink to="/play">{t.nav.play}</NavLink>
+              <NavLink to="/search">{t.nav.search}</NavLink>
+              <NavLink to="/scan">{t.nav.scan}</NavLink>
+              <NavLink to="/forest">{t.nav.forest}</NavLink>
+              <NavLink to="/journey">{t.nav.journey}</NavLink>
+              <NavLink to="/leaderboard">{t.nav.board}</NavLink>
+              <NavLink to="/about">{t.nav.about}</NavLink>
+            </>
+          )}
         </div>
 
         <div className="nav-right">
+          <NavLink to="/portal" className="role-pill" title="Switch portal role (demo auth)">
+            <UserCircle2 size={14} />
+            <span>{profile.role.toUpperCase()}</span>
+          </NavLink>
           <button
             className="icon-btn"
             onClick={toggleSound}
@@ -68,21 +99,43 @@ export function NavBar() {
             <option value="mr">मर</option>
             <option value="hi">हिं</option>
           </select>
-          <span className="pillstat">
-            Lv <b>{lvl}</b> • <b>{profile.xp}</b> XP • <b>{profile.coins}</b> 🪙
-            {offlineQueue.length > 0 && <span className="badge-warn"> • {offlineQueue.length}</span>}
-          </span>
+          {!isTeacher && !isCaptain && (
+            <span className="pillstat">
+              Lv <b>{lvl}</b> • <b>{profile.xp}</b> XP • <b>{profile.coins}</b> 🪙
+              {offlineQueue.length > 0 && <span className="badge-warn"> • {offlineQueue.length}</span>}
+            </span>
+          )}
         </div>
       </nav>
 
-      {/* Native-app style bottom tab bar on mobile screens */}
+      {/* Role-scoped mobile bottom tab bar */}
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        <NavLink to="/" end><HomeIcon size={19} /><span>{t.nav.home}</span></NavLink>
-        <NavLink to="/play"><Gamepad2 size={19} /><span>{t.nav.play}</span></NavLink>
-        <NavLink to="/scan" className="scan-fab"><ScanLine size={21} /><span>{t.nav.scan}</span></NavLink>
-        <NavLink to="/search"><SearchIcon size={19} /><span>{t.nav.search}</span></NavLink>
-        <NavLink to="/forest"><Trees size={19} /><span>{t.nav.forest}</span></NavLink>
-        <NavLink to="/dashboard"><BarChart3 size={19} /><span>{t.nav.dash}</span></NavLink>
+        {isTeacher ? (
+          <>
+            <NavLink to="/dashboard"><BarChart3 size={19} /><span>{t.nav.dash}</span></NavLink>
+            <NavLink to="/search"><SearchIcon size={19} /><span>{t.nav.search}</span></NavLink>
+            <NavLink to="/scan" className="scan-fab"><ScanLine size={21} /><span>{t.nav.scan}</span></NavLink>
+            <NavLink to="/leaderboard"><ShieldCheck size={19} /><span>{t.nav.board}</span></NavLink>
+            <NavLink to="/portal"><UserCircle2 size={19} /><span>{t.nav.portal}</span></NavLink>
+          </>
+        ) : isCaptain ? (
+          <>
+            <NavLink to="/captain"><ShieldCheck size={19} /><span>{t.nav.captain}</span></NavLink>
+            <NavLink to="/search"><SearchIcon size={19} /><span>{t.nav.search}</span></NavLink>
+            <NavLink to="/scan" className="scan-fab"><ScanLine size={21} /><span>{t.nav.scan}</span></NavLink>
+            <NavLink to="/leaderboard"><BarChart3 size={19} /><span>{t.nav.board}</span></NavLink>
+            <NavLink to="/portal"><UserCircle2 size={19} /><span>{t.nav.portal}</span></NavLink>
+          </>
+        ) : (
+          <>
+            <NavLink to="/" end><HomeIcon size={19} /><span>{t.nav.home}</span></NavLink>
+            <NavLink to="/play"><Gamepad2 size={19} /><span>{t.nav.play}</span></NavLink>
+            <NavLink to="/scan" className="scan-fab"><ScanLine size={21} /><span>{t.nav.scan}</span></NavLink>
+            <NavLink to="/search"><SearchIcon size={19} /><span>{t.nav.search}</span></NavLink>
+            <NavLink to="/forest"><Trees size={19} /><span>{t.nav.forest}</span></NavLink>
+            <NavLink to="/portal"><UserCircle2 size={19} /><span>{t.nav.portal}</span></NavLink>
+          </>
+        )}
       </nav>
     </>
   );
